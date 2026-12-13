@@ -1,0 +1,66 @@
+{
+  "dataset": {
+    "name": "RiskMap demonstration zones",
+    "version": 1,
+    "simulated": true,
+    "notice": "All zones, names, coordinates and indicator values are fictional and for demonstration only. They do not describe real places, real weather or real risk."
+  },
+  "zones": [
+    {
+      "id": "Z-A",
+      "name": "Demo Zone A · North Shore",
+      "location": {"lat": 26.08, "lng": 51.24},
+      "description": "Fictional low-lying coastal strip.",
+      "indicators": {"rainfall_intensity": 40, "flood_exposure": 70, "wind_intensity": 55, "temperature_anomaly": 45, "coastal_exposure": 90}
+    },
+    {
+      "id": "Z-B",
+      "name": "Demo Zone B · Harbour Flats",
+      "location": {"lat": 25.66, "lng": 51.50},
+      "description": "Fictional reclaimed land beside a harbour.",
+      "indicators": {"rainfall_intensity": 75, "flood_exposure": 88, "wind_intensity": 60, "temperature_anomaly": 50, "coastal_exposure": 95}
+    },
+    {
+      "id": "Z-C",
+      "name": "Demo Zone C · Inland Plateau",
+      "location": {"lat": 25.36, "lng": 51.14},
+      "description": "Fictional raised inland area.",
+      "indicators": {"rainfall_intensity": 20, "flood_exposure": 10, "wind_intensity": 45, "temperature_anomaly": 70, "coastal_exposure": 5}
+    },
+    {
+      "id": "Z-D",
+      "name": "Demo Zone D · Eastern Lagoon",
+      "location": {"lat": 25.05, "lng": 51.57},
+      "description": "Fictional lagoon edge with tidal channels.",
+      "indicators": {"rainfall_intensity": 65, "flood_exposure": 80, "wind_intensity": 50, "temperature_anomaly": 40, "coastal_exposure": 85}
+    },
+    {
+      "id": "Z-E",
+      "name": "Demo Zone E · Central Basin",
+      "location": {"lat": 25.60, "lng": 51.18},
+      "description": "Fictional shallow basin where water can collect.",
+      "indicators": {"rainfall_intensity": 55, "flood_exposure": 60, "wind_intensity": 35, "temperature_anomaly": 60, "coastal_exposure": 15}
+    },
+    {
+      "id": "Z-F",
+      "name": "Demo Zone F · Western Dunes",
+      "location": {"lat": 25.22, "lng": 50.86},
+      "description": "Fictional open, wind-exposed dune field.",
+      "indicators": {"rainfall_intensity": 15, "flood_exposure": 8, "wind_intensity": 70, "temperature_anomaly": 80, "coastal_exposure": 30}
+    },
+    {
+      "id": "Z-G",
+      "name": "Demo Zone G · Southern Salt Flats",
+      "location": {"lat": 24.76, "lng": 51.24},
+      "description": "Fictional flat, low-drainage salt plain.",
+      "indicators": {"rainfall_intensity": 30, "flood_exposure": 45, "wind_intensity": 40, "temperature_anomaly": 65, "coastal_exposure": 35}
+    },
+    {
+      "id": "Z-H",
+      "name": "Demo Zone H · Ridge Farms",
+      "location": {"lat": 25.86, "lng": 51.04},
+      "description": "Fictional farmland on gently raised ground.",
+      "indicators": {"rainfall_intensity": 25, "flood_exposure": 20, "wind_intensity": 30, "temperature_anomaly": 55, "coastal_exposure": 10}
+    }
+  ]
+}

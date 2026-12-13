@@ -1,0 +1,14 @@
+{
+  "notice": "Demonstration weights only. They are not scientifically validated.",
+  "weights": {
+    "rainfall_intensity": 0.25,
+    "flood_exposure": 0.30,
+    "wind_intensity": 0.15,
+    "temperature_anomaly": 0.10,
+    "coastal_exposure": 0.20
+  },
+  "thresholds": {
+    "moderate_from": 35,
+    "high_from": 65
+  }
+}
