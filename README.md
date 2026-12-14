@@ -120,7 +120,7 @@ python scripts/update_data.py
 
 It downloads from all five sources (it can take a few minutes, because it pauses between requests so the sources aren't overloaded), then rewrites `data/zones.json`, `data/earthquakes.json` and `static/data/gulf_countries.geojson`. It uses only Python's standard library. Run the tests afterwards, then commit and push the new files.
 
-A free PythonAnywhere account only lets programs reach websites on its allowlist, so run the script on your own computer, not on PythonAnywhere.
+Run it on your own computer, not on the hosting server. Files written on a server like Render are lost at the next restart and never reach GitHub, so the live site would keep the old snapshot.
 
 ## Tests
 

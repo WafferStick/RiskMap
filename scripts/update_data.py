@@ -7,7 +7,7 @@ Run it from the project folder when you want fresher numbers:
 
 It needs an internet connection. The website itself never downloads anything:
 it only reads the files this script writes, so it keeps working offline and
-on hosts that block outside websites (such as a free PythonAnywhere account).
+on hosts that block outside websites.
 
 Sources (all free, no account or API key):
   - INFORM Risk Index 2026 (European Commission Joint Research Centre)
