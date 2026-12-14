@@ -51,7 +51,7 @@ DEFAULT_WEIGHTS = {
 
 # Default category thresholds: below 20 is Low, 20 to under 35 is Moderate,
 # and 35 or more is High. They are set for comparing Gulf countries with each
-# other: every Gulf country would be "Low" on a worldwide scale.
+# other: with wider cut-offs such as 35 and 65, five of the six would be Low.
 DEFAULT_THRESHOLDS = {"moderate_from": 20, "high_from": 35}
 
 MIN_VALUE = 0

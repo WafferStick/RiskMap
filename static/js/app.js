@@ -324,7 +324,7 @@
     };
     const check = zone.inform_check;
     card.append(
-      el("p", { className: "pcard__big" }, inform.risk.toFixed(1), el("small", { text: " / 10 overall risk" })),
+      el("p", { className: "pcard__big" }, inform.risk.toFixed(1), el("small", { text: "overall risk, out of 10" })),
       row("Hazard & exposure", inform.hazard),
       row("Vulnerability", inform.vulnerability),
       row("Lack of coping capacity", inform.coping),
@@ -350,24 +350,24 @@
     if (!q) return card.appendChild(el("p", { className: "muted", text: "The earthquake list isn't available." })) && card;
     const place = zone.capital || zone.name;
     card.append(el("p", { className: "pcard__big" }, String(q.within_radius),
-      el("small", { text: ` of magnitude 5+ within ${q.radius_km} km of ${place} in the last 10 years` })));
+      el("small", { text: `earthquakes of magnitude 5+ within ${q.radius_km} km of ${place} in the last 10 years` })));
     if (q.nearest) {
       card.append(el("p", {}, "Nearest: ",
         safeLink(q.nearest.url, `M${q.nearest.magnitude.toFixed(1)}, ${q.nearest.place}`),
         `, ${q.nearest.distance_km} km from ${place}, on ${longDate(q.nearest.time)}.`));
     }
-    card.append(el("p", { className: "muted", text: "Most epicentres near the Gulf are in southern Iran, across the water. Zoom out on the map to see them." }));
+    card.append(el("p", { className: "muted", text: "Most epicentres near the Gulf are in southern Iran, across the water. They are the purple dots on the map." }));
     return card;
   }
 
   function eventsCard(events) {
     const card = el("article", { className: "pcard" }, el("h3", { text: "Disaster alerts since 2015 (GDACS)" }));
     if (!events.length) {
-      card.append(el("p", { className: "pcard__big" }, "0", el("small", { text: " orange or red alerts" })),
+      card.append(el("p", { className: "pcard__big" }, "0", el("small", { text: "orange or red alerts" })),
         el("p", { className: "muted", text: "No flood, cyclone or earthquake alert at orange or red level listed this country. Smaller events don't reach this list." }));
       return card;
     }
-    card.append(el("p", { className: "pcard__big" }, String(events.length), el("small", { text: ` orange or red alert${events.length === 1 ? "" : "s"}` })),
+    card.append(el("p", { className: "pcard__big" }, String(events.length), el("small", { text: `orange or red alert${events.length === 1 ? "" : "s"}` })),
       el("ul", { className: "events" }, events.map((e) =>
         el("li", {}, el("span", { className: `level level--${e.alert.toLowerCase() === "red" ? "high" : "medium"}`, text: e.alert || "Alert" }), " ",
           safeLink(e.url, e.name), el("span", { className: "muted", text: ` · ${longDate(e.from)}` })))));

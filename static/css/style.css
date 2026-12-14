@@ -267,7 +267,8 @@ input:focus, select:focus { border-color: var(--blue); outline: none; box-shadow
 .pcard { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 8px; align-content: start; font-size: 14px; }
 .pcard h3 { margin: 0; }
 .pcard__big { font-size: 30px; font-weight: 750; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.pcard__big small { font-size: 13.5px; font-weight: 500; color: var(--mute); }
+.pcard__big small { display: block; margin-top: 4px; font-size: 13.5px; font-weight: 500; line-height: 1.4; color: var(--mute); }
+.pcard .mini-bar { background: var(--line); }
 .pcard__lead { font-weight: 600; }
 .pcard__check { font-size: 13px; color: var(--low); }
 .pcard__check--bad { color: var(--moderate); }
@@ -307,7 +308,11 @@ input:focus, select:focus { border-color: var(--blue); outline: none; box-shadow
   .layout > * { grid-column: 1 / -1 !important; }
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpi--wide { grid-column: 1 / -1; }
-  .map-wrap { min-height: 340px; }
+  .map-wrap { min-height: 380px; }
+  /* On a phone the legend becomes a strip along the bottom so it doesn't hide Qatar. */
+  .legend { left: 8px; right: 8px; bottom: 22px; padding: 6px 10px; font-size: 12px;
+            display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+  .legend__toggle { margin: 0; padding: 0; border: 0; }
   .indicator-grid, .try__fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .profile-grid { grid-template-columns: minmax(0, 1fr); }
   .method { grid-template-columns: minmax(0, 1fr); }

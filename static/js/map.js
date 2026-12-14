@@ -52,7 +52,7 @@ const RiskMapView = (() => {
       .on("tileerror", () => {
         if (tilesLoaded === 0 && !warned) {
           warned = true;
-          showStatus("The map background couldn't load (no internet connection, or OpenStreetMap is unavailable). The zone markers still work.");
+          showStatus("The map background couldn't load (no internet connection, or OpenStreetMap is unavailable). The country shapes and markers still work.");
         }
       })
       .addTo(map);
