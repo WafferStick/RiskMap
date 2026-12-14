@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RiskMap · Environmental risk visualisation (demo)</title>
+  <title>RiskMap · Gulf natural-hazard map</title>
   <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
@@ -18,17 +18,17 @@
       </svg>
       <div>
         <p class="brand__name">RiskMap</p>
-        <p class="brand__tag">Environmental risk visualisation prototype</p>
+        <p class="brand__tag">Natural-hazard exposure across the Gulf, with a focus on Qatar</p>
       </div>
     </div>
-    <span class="sim-badge" title="Every number on this page is simulated">Simulated data</span>
+    <span class="sim-badge" id="data-badge" title="The hazard figures come from the public sources listed at the bottom of the page">Real data</span>
   </header>
 
   <div class="notice" role="note">
-    <strong>Demonstration only.</strong>
-    All zones, coordinates and indicator values are fictional. Scores come from an illustrative
-    weighted model that is not scientifically validated. Nothing here is a real environmental
-    prediction, insurance assessment or description of the places shown on the map.
+    <strong>Real data, illustrative score.</strong>
+    The hazard figures come from INFORM, ThinkHazard!, USGS and GDACS (see Sources below).
+    The way RiskMap weights them into one score is a demonstration choice, not an insurance pricing
+    or underwriting model. Country-level figures can't describe a single street or building.
   </div>
 
   {% if not_found %}
@@ -39,21 +39,21 @@
 
   <main class="layout">
     <!-- Key figures -->
-    <section class="kpis" aria-label="Key figures (simulated)">
-      <article class="kpi"><p class="kpi__label">Demonstration zones</p><p class="kpi__value" id="kpi-total">–</p><p class="kpi__sub">monitored (simulated)</p></article>
+    <section class="kpis" aria-label="Key figures">
+      <article class="kpi"><p class="kpi__label">Gulf countries</p><p class="kpi__value" id="kpi-total">–</p><p class="kpi__sub">INFORM Risk 2026 data</p></article>
       <article class="kpi kpi--low"><p class="kpi__label"><span class="dot dot--low"></span>Low risk</p><p class="kpi__value" id="kpi-low">–</p><p class="kpi__sub" id="kpi-low-sub">score below –</p></article>
       <article class="kpi kpi--moderate"><p class="kpi__label"><span class="dot dot--moderate"></span>Moderate risk</p><p class="kpi__value" id="kpi-moderate">–</p><p class="kpi__sub" id="kpi-moderate-sub">score – to –</p></article>
       <article class="kpi kpi--high"><p class="kpi__label"><span class="dot dot--high"></span>High risk</p><p class="kpi__value" id="kpi-high">–</p><p class="kpi__sub" id="kpi-high-sub">score – or more</p></article>
-      <article class="kpi"><p class="kpi__label">Average score</p><p class="kpi__value" id="kpi-average">–</p><p class="kpi__sub">out of 100 (simulated)</p></article>
-      <article class="kpi kpi--wide"><p class="kpi__label">Highest-risk zone</p><p class="kpi__value kpi__value--text" id="kpi-highest">–</p><p class="kpi__sub" id="kpi-highest-sub">&nbsp;</p></article>
+      <article class="kpi"><p class="kpi__label">Average score</p><p class="kpi__value" id="kpi-average">–</p><p class="kpi__sub">peril score out of 100</p></article>
+      <article class="kpi kpi--wide"><p class="kpi__label">Highest peril score</p><p class="kpi__value kpi__value--text" id="kpi-highest">–</p><p class="kpi__sub" id="kpi-highest-sub">&nbsp;</p></article>
     </section>
 
     <!-- Filters -->
-    <section class="toolbar" aria-label="Filter and sort zones">
+    <section class="toolbar" aria-label="Filter and sort countries">
       <label class="field field--search">
-        <span class="sr-only">Search zones</span>
+        <span class="sr-only">Search countries</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="search" type="search" placeholder="Search by zone name or ID" autocomplete="off">
+        <input id="search" type="search" placeholder="Search by country or code (e.g. QAT)" autocomplete="off">
       </label>
       <div class="segmented" role="group" aria-label="Filter by risk category">
         <button type="button" data-category="all" aria-pressed="true">All</button>
@@ -74,58 +74,62 @@
       <p class="toolbar__count" id="count" aria-live="polite"></p>
     </section>
 
-    <!-- Map + selected zone -->
+    <!-- Map + selected country -->
     <section class="panel panel--map" aria-label="Interactive risk map">
       <div class="panel__head">
-        <h2>Risk map</h2>
-        <p class="panel__note">Positions are illustrative and do not describe the real places beneath them.</p>
+        <h2>Gulf natural-hazard map</h2>
+        <p class="panel__note">Countries are coloured by peril score; each marker sits on the capital.</p>
       </div>
       <div class="map-wrap">
-        <div id="map" class="map" role="region" aria-label="Map of demonstration zones"></div>
+        <div id="map" class="map" role="region" aria-label="Map of the six Gulf countries"></div>
         <div class="legend" aria-label="Legend">
-          <p class="legend__title">Simulated risk</p>
+          <p class="legend__title">Peril score</p>
           <p><span class="shape shape--low"></span>Low</p>
           <p><span class="shape shape--moderate"></span>Moderate</p>
           <p><span class="shape shape--high"></span>High</p>
+          <label class="legend__toggle"><input type="checkbox" id="toggle-quakes" checked> <span class="quake-dot" aria-hidden="true"></span>Earthquakes M5+</label>
         </div>
       </div>
       <p class="map-status" id="map-status" hidden></p>
     </section>
 
-    <aside class="panel panel--detail" id="detail" aria-label="Selected zone" aria-live="polite">
-      <p class="empty">Loading zones…</p>
+    <aside class="panel panel--detail" id="detail" aria-label="Selected country" aria-live="polite">
+      <p class="empty">Loading countries…</p>
     </aside>
 
-    <!-- Zone list + score comparison -->
-    <section class="panel panel--list" aria-label="Zones">
-      <div class="panel__head"><h2>Zones</h2><p class="panel__note">Select a zone to see its details.</p></div>
+    <!-- Country profile: the context behind the score -->
+    <section class="panel panel--profile" id="profile" aria-label="Country profile" aria-live="polite"></section>
+
+    <!-- Country list + score comparison -->
+    <section class="panel panel--list" aria-label="Countries">
+      <div class="panel__head"><h2>Countries</h2><p class="panel__note">Select a country to see its details.</p></div>
       <ol class="zone-list" id="zone-list"></ol>
     </section>
 
     <section class="panel panel--bar">
-      <div class="panel__head"><h2>Risk score by zone</h2><p class="panel__note">Zones currently shown · simulated</p></div>
-      <div class="chart chart--bar"><canvas id="chart-scores" role="img" aria-label="Bar chart of simulated risk scores by zone"></canvas></div>
+      <div class="panel__head"><h2>Peril score by country</h2><p class="panel__note">Countries currently shown</p></div>
+      <div class="chart chart--bar"><canvas id="chart-scores" role="img" aria-label="Bar chart of peril scores by country"></canvas></div>
     </section>
 
-    <!-- Selected zone charts -->
+    <!-- Selected country charts -->
     <section class="panel panel--radar">
-      <div class="panel__head"><h2 id="radar-title">Indicator profile</h2><p class="panel__note">Selected zone against the average of all zones</p></div>
-      <div class="chart chart--square"><canvas id="chart-radar" role="img" aria-label="Radar chart of the selected zone's indicators"></canvas></div>
+      <div class="panel__head"><h2 id="radar-title">Peril profile</h2><p class="panel__note">Selected country against the Gulf average</p></div>
+      <div class="chart chart--square"><canvas id="chart-radar" role="img" aria-label="Radar chart of the selected country's five perils"></canvas></div>
     </section>
 
     <section class="panel panel--contrib">
       <div class="panel__head"><h2 id="contrib-title">What makes up the score</h2><p class="panel__note">Points each factor adds: value × weight</p></div>
-      <div class="chart chart--square"><canvas id="chart-contrib" role="img" aria-label="Chart of how each factor contributes to the selected zone's score"></canvas></div>
+      <div class="chart chart--square"><canvas id="chart-contrib" role="img" aria-label="Chart of how each peril contributes to the selected country's score"></canvas></div>
     </section>
 
     <section class="panel panel--donut">
-      <div class="panel__head"><h2>Risk categories</h2><p class="panel__note">All zones · select a slice to filter</p></div>
-      <div class="chart chart--square"><canvas id="chart-categories" role="img" aria-label="Doughnut chart of zones per risk category"></canvas></div>
+      <div class="panel__head"><h2>Score categories</h2><p class="panel__note">All six countries · select a slice to filter</p></div>
+      <div class="chart chart--square"><canvas id="chart-categories" role="img" aria-label="Doughnut chart of countries per score category"></canvas></div>
     </section>
 
     <!-- Indicator summaries -->
-    <section class="panel panel--indicators" aria-label="Environmental indicator summaries">
-      <div class="panel__head"><h2>Environmental indicators</h2><p class="panel__note">Across all zones · each on a 0–100 simulated scale</p></div>
+    <section class="panel panel--indicators" aria-label="Peril summaries">
+      <div class="panel__head"><h2>The five perils across the Gulf</h2><p class="panel__note">INFORM exposure score × 10, so each runs from 0 to 100</p></div>
       <div class="indicator-grid" id="indicator-grid"></div>
     </section>
 
@@ -135,8 +139,9 @@
       <div class="method">
         <div>
           <p class="formula" id="formula">Risk score = …</p>
-          <p>Each indicator is a simulated value from 0 to 100. Multiplying it by its weight gives the points it adds; the points add up to a score from 0 to 100. A weighted model is used so that factors believed to matter more count for more, and so every score can be broken down and explained.</p>
-          <p class="muted">These weights are illustrative choices for a demonstration. They are not scientifically validated.</p>
+          <p>Each peril value is INFORM's "physical exposure" score for that hazard (0 to 10), multiplied by 10. It reflects how likely the hazard is and how many people live in its path. Multiplying each value by its weight gives the points it adds, and the points add up to a score from 0 to 100, so every score can be broken down and explained.</p>
+          <p>The flood perils weigh most because coastal flooding is the highest natural peril for every Gulf country in INFORM, and floods damage both buildings and cars. The categories compare Gulf countries with each other: on a worldwide scale all six would be low.</p>
+          <p class="muted">The weights and category limits are a judgement for this demonstration, not an actuarial model. INFORM measures exposure of people, not the value of insured property.</p>
         </div>
         <div>
           <h3>Weights</h3>
@@ -149,21 +154,27 @@
 
     <!-- Try the engine -->
     <section class="panel panel--try" aria-label="Try the risk engine">
-      <div class="panel__head"><h2>Try the engine</h2><p class="panel__note">Enter your own values (0–100). Python validates and scores them.</p></div>
+      <div class="panel__head"><h2>Try the engine</h2><p class="panel__note">Enter your own peril values (0–100). Python checks and scores them.</p></div>
       <form id="try-form" class="try" novalidate>
         <div class="try__fields" id="try-fields"></div>
         <div class="try__actions">
           <button type="submit" class="btn">Calculate score</button>
-          <button type="button" class="btn btn--ghost" id="try-copy">Use selected zone's values</button>
+          <button type="button" class="btn btn--ghost" id="try-copy">Use selected country's values</button>
         </div>
       </form>
       <div class="try__result" id="try-result" aria-live="polite"></div>
     </section>
+
+    <!-- Sources -->
+    <section class="panel panel--sources" id="sources" aria-label="Data sources">
+      <div class="panel__head"><h2>Sources</h2><p class="panel__note" id="sources-note">Where every figure comes from</p></div>
+      <ul class="sources" id="sources-list"></ul>
+    </section>
   </main>
 
   <footer class="footer">
-    <p>RiskMap is a portfolio prototype with simulated data. It is not affiliated with any insurer and is not a risk assessment tool.</p>
-    <p>Map data © OpenStreetMap contributors. Charts by Chart.js, map by Leaflet.</p>
+    <p>RiskMap is a portfolio prototype. It is not affiliated with any insurer and is not an underwriting or pricing tool.</p>
+    <p>Hazard data: INFORM (European Commission JRC), ThinkHazard! (GFDRR), USGS, GDACS. Country outlines: Natural Earth. Map data © OpenStreetMap contributors. Charts by Chart.js, map by Leaflet.</p>
   </footer>
 
   <script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>

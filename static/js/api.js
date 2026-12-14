@@ -50,5 +50,7 @@ const RiskApi = (() => {
     getSummary: () => getJSON("/api/summary"),
     getZones: (filters) => getJSON("/api/zones?" + new URLSearchParams(filters).toString()),
     scoreValues: (indicators) => postJSON("/api/score", { indicators }),
+    getEarthquakes: () => getJSON("/api/earthquakes"),
+    getShapes: () => getJSON("/static/data/gulf_countries.geojson"),
   };
 })();

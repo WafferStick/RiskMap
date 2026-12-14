@@ -1,14 +1,14 @@
 {
-  "notice": "Demonstration weights only. They are not scientifically validated.",
+  "notice": "Illustrative weights for comparing Gulf countries. The peril values are real; this way of combining them is a judgement, not an actuarial model.",
   "weights": {
-    "rainfall_intensity": 0.25,
-    "flood_exposure": 0.30,
-    "wind_intensity": 0.15,
-    "temperature_anomaly": 0.10,
-    "coastal_exposure": 0.20
+    "coastal_flood": 0.3,
+    "river_flood": 0.25,
+    "tropical_cyclone": 0.2,
+    "earthquake": 0.15,
+    "tsunami": 0.1
   },
   "thresholds": {
-    "moderate_from": 35,
-    "high_from": 65
+    "moderate_from": 20,
+    "high_from": 35
   }
 }

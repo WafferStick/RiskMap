@@ -5,41 +5,54 @@ This file contains the maths behind every risk score. It knows nothing about
 Flask, web pages or JSON files: it only takes numbers in and gives results
 back. Keeping it separate makes it easy to read and easy to test on its own.
 
-IMPORTANT: the weights and thresholds below are for demonstration only. They
-are not scientifically validated and must not be used to assess real risk.
+The five peril values come from real data (INFORM Risk 2026, see
+scripts/update_data.py). The WEIGHTS and THRESHOLDS are an illustrative choice
+for a Gulf property and motor book. They are not an actuarial or pricing model.
 """
 
 import math
 
 # ---------------------------------------------------------------------------
-# The five environmental indicators
+# The five natural perils
 # ---------------------------------------------------------------------------
-# Each indicator has a "key" (the name used in the JSON data) and a "label"
-# (the name shown to people). The order here is the order used everywhere.
+# Each peril has a "key" (the name used in the JSON data), a "label" (the name
+# shown to people) and a description of where the value comes from. Each value
+# is INFORM's "physical exposure" score for that hazard (0-10) multiplied by 10.
+# It measures how likely the hazard is and how many people live in its path,
+# not the value of insured property. The order here is the order used everywhere.
 INDICATORS = [
-    {"key": "rainfall_intensity", "label": "Rainfall intensity"},
-    {"key": "flood_exposure", "label": "Flood exposure"},
-    {"key": "wind_intensity", "label": "Wind intensity"},
-    {"key": "temperature_anomaly", "label": "Temperature anomaly"},
-    {"key": "coastal_exposure", "label": "Coastal exposure"},
+    {"key": "coastal_flood", "label": "Coastal flood",
+     "description": "INFORM: physical exposure to coastal flooding (storm surge and high tides)."},
+    {"key": "river_flood", "label": "River flood",
+     "description": "INFORM: physical exposure to river flooding. In the Gulf this mostly means flash floods in wadis."},
+    {"key": "tropical_cyclone", "label": "Tropical cyclone",
+     "description": "INFORM: physical exposure to tropical cyclone winds."},
+    {"key": "earthquake", "label": "Earthquake",
+     "description": "INFORM: physical exposure to earthquakes."},
+    {"key": "tsunami", "label": "Tsunami",
+     "description": "INFORM: physical exposure to tsunamis."},
 ]
 
 INDICATOR_KEYS = [indicator["key"] for indicator in INDICATORS]
 INDICATOR_LABELS = {indicator["key"]: indicator["label"] for indicator in INDICATORS}
 
-# Default weights: how much each indicator counts towards the final score.
-# They must add up to 1.0 (that is, 100%).
+# Default weights: how much each peril counts towards the final score.
+# They must add up to 1.0 (that is, 100%). The flood perils get the most
+# weight because coastal flooding is the highest-scoring natural peril for
+# every Gulf country in INFORM, and floods affect both buildings and cars.
+# This is a judgement for a demonstration, not a measured fact.
 DEFAULT_WEIGHTS = {
-    "rainfall_intensity": 0.25,
-    "flood_exposure": 0.30,
-    "wind_intensity": 0.15,
-    "temperature_anomaly": 0.10,
-    "coastal_exposure": 0.20,
+    "coastal_flood": 0.30,
+    "river_flood": 0.25,
+    "tropical_cyclone": 0.20,
+    "earthquake": 0.15,
+    "tsunami": 0.10,
 }
 
-# Default category thresholds: a score below 35 is Low, below 65 is
-# Moderate, and 65 or more is High.
-DEFAULT_THRESHOLDS = {"moderate_from": 35, "high_from": 65}
+# Default category thresholds: below 20 is Low, 20 to under 35 is Moderate,
+# and 35 or more is High. They are set for comparing Gulf countries with each
+# other: every Gulf country would be "Low" on a worldwide scale.
+DEFAULT_THRESHOLDS = {"moderate_from": 20, "high_from": 35}
 
 MIN_VALUE = 0
 MAX_VALUE = 100
@@ -174,7 +187,7 @@ def calculate_contributions(values, weights=None):
     """Return how many points each indicator adds to the score.
 
     contribution = indicator value x indicator weight
-    Example: flood exposure 80 x weight 0.30 = 24 points.
+    Example: coastal flood 35 x weight 0.30 = 10.5 points.
     """
     weights = validate_weights(weights if weights is not None else DEFAULT_WEIGHTS)
     clean = validate_indicators(values)
@@ -184,8 +197,8 @@ def calculate_contributions(values, weights=None):
 def calculate_score(values, weights=None):
     """Return the weighted risk score from 0 to 100, rounded to 1 decimal place.
 
-    Risk score = rainfall x 0.25 + flood x 0.30 + wind x 0.15
-                 + temperature x 0.10 + coastal x 0.20
+    Score = coastal flood x 0.30 + river flood x 0.25 + tropical cyclone x 0.20
+            + earthquake x 0.15 + tsunami x 0.10
     """
     contributions = calculate_contributions(values, weights)
     return round(sum(contributions.values()), 1)
@@ -220,9 +233,9 @@ def explain(name, score, category, contributions):
             f"({top_points:.1f} points, {share}%), followed by {INDICATOR_LABELS[second_key].lower()}."
         )
     else:
-        driver = "All of its indicators are at zero, so no factor adds to the score."
+        driver = "All of its perils are at zero, so no factor adds to the score."
 
-    return f"{name} has a simulated risk score of {score:g}, classified as {category}. {driver}"
+    return f"{name} has a peril score of {score:g} out of 100, classified as {category}. {driver}"
 
 
 def assess(values, name="This zone", weights=None, thresholds=None):

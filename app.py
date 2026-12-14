@@ -14,7 +14,7 @@ from pathlib import Path
 from flask import Flask, jsonify, render_template, request
 
 from analysis import assess_zones, dashboard_summary, filter_zones, find_zone
-from data_loader import DatasetError, load_model_config, load_zones
+from data_loader import DatasetError, load_earthquakes, load_model_config, load_zones
 from risk_calculator import INDICATORS, RiskInputError, assess
 
 PROJECT_FOLDER = Path(__file__).resolve().parent
@@ -35,6 +35,7 @@ def create_app(test_config=None):
     app.config.update(
         ZONES_PATH=os.environ.get("RISKMAP_ZONES_PATH", str(PROJECT_FOLDER / "data" / "zones.json")),
         MODEL_PATH=os.environ.get("RISKMAP_MODEL_PATH", str(PROJECT_FOLDER / "data" / "model_config.json")),
+        EARTHQUAKES_PATH=os.environ.get("RISKMAP_EARTHQUAKES_PATH", str(PROJECT_FOLDER / "data" / "earthquakes.json")),
         JSON_SORT_KEYS=False,
         MAX_CONTENT_LENGTH=16 * 1024,  # the score form only ever sends a few numbers
     )
@@ -42,13 +43,31 @@ def create_app(test_config=None):
         app.config.update(test_config)
     app.json.sort_keys = False
 
+    def load_quakes_or_none():
+        """The earthquake list is extra context: if its file is missing or
+        broken, the scores still work and the page says the layer is missing."""
+        try:
+            return load_earthquakes(app.config["EARTHQUAKES_PATH"])
+        except DatasetError as error:
+            return None, {"error": str(error)}
+
     def load_everything():
         """Read the files and score every zone. Done fresh on each request, so
         edits to the JSON files show up after a page refresh."""
         model = load_model_config(app.config["MODEL_PATH"])
         zones, problems, dataset_info = load_zones(app.config["ZONES_PATH"])
-        results = assess_zones(zones, model["weights"], model["thresholds"])
+        quakes, _ = load_quakes_or_none()
+        results = assess_zones(zones, model["weights"], model["thresholds"], quakes)
         return model, results, problems, dataset_info
+
+    def data_block(dataset_info):
+        """Where the data came from, sent with every answer that has numbers in it."""
+        return {
+            "simulated": bool(dataset_info.get("simulated", False)),
+            "retrieved": dataset_info.get("retrieved"),
+            "notice": dataset_info.get("notice", ""),
+            "sources": dataset_info.get("sources", []),
+        }
 
     # ------------------------------------------------------------------ pages
     @app.get("/")
@@ -60,11 +79,11 @@ def create_app(test_config=None):
     def api_model():
         model = load_model_config(app.config["MODEL_PATH"])
         return jsonify({
-            "simulated": True,
             "indicators": INDICATORS,
             "weights": model["weights"],
             "thresholds": model["thresholds"],
-            "notice": "Demonstration weights only. They are not scientifically validated.",
+            "notice": ("The peril values are real. These weights and thresholds are an illustrative "
+                       "way of combining them, not an actuarial or pricing model."),
         })
 
     @app.get("/api/zones")
@@ -78,8 +97,7 @@ def create_app(test_config=None):
         except ValueError as error:
             return jsonify({"error": str(error)}), 400
         return jsonify({
-            "simulated": True,
-            "notice": dataset_info.get("notice", ""),
+            "data": data_block(dataset_info),
             "filters": {"category": category, "q": query, "sort": sort},
             "count": len(zones),
             "total": len(results),
@@ -89,18 +107,17 @@ def create_app(test_config=None):
 
     @app.get("/api/zones/<zone_id>")
     def api_zone(zone_id):
-        _, results, _, _ = load_everything()
+        _, results, _, dataset_info = load_everything()
         zone = find_zone(results, zone_id)
         if zone is None:
-            return jsonify({"error": f"No demonstration zone has the identifier {zone_id!r}."}), 404
-        return jsonify({"simulated": True, "zone": zone})
+            return jsonify({"error": f"No country has the identifier {zone_id!r}."}), 404
+        return jsonify({"data": data_block(dataset_info), "zone": zone})
 
     @app.get("/api/summary")
     def api_summary():
         model, results, problems, dataset_info = load_everything()
         return jsonify({
-            "simulated": True,
-            "notice": dataset_info.get("notice", ""),
+            "data": data_block(dataset_info),
             "summary": dashboard_summary(results),
             "thresholds": model["thresholds"],
             "problems": problems,
@@ -114,10 +131,24 @@ def create_app(test_config=None):
             return jsonify({"error": "Send the indicator values as JSON."}), 400
         model = load_model_config(app.config["MODEL_PATH"])
         try:
-            result = assess(data.get("indicators"), "Your test zone", model["weights"], model["thresholds"])
+            result = assess(data.get("indicators"), "Your test values", model["weights"], model["thresholds"])
         except RiskInputError as error:
             return jsonify({"error": "Some values need fixing.", "fields": error.errors}), 422
-        return jsonify({"simulated": True, "result": result})
+        return jsonify({"result": result})
+
+    @app.get("/api/earthquakes")
+    def api_earthquakes():
+        quakes, info = load_quakes_or_none()
+        if quakes is None:
+            return jsonify({"error": info["error"]}), 503
+        return jsonify({
+            "source": "USGS Earthquake Catalog",
+            "retrieved": info["retrieved"],
+            "query": info["query"],
+            "skipped": info["skipped"],
+            "count": len(quakes),
+            "earthquakes": quakes,
+        })
 
     # ---------------------------------------------------------------- errors
     @app.errorhandler(DatasetError)

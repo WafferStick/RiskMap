@@ -11,6 +11,7 @@
     selectedId: null, // the zone whose details are open
     filters: { category: "all", q: "", sort: "" },
     zonesFailed: false, // true when the last zone request failed
+    quakesFailed: false, // true when the earthquake layer couldn't load
   };
   let zoneRequest = 0; // used to ignore out-of-date replies when filters change quickly
 
@@ -30,7 +31,15 @@
   }
 
   const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
-  const badge = (category) => el("span", { className: `badge badge--${category.toLowerCase()}`, text: `${category} risk` });
+  const badge = (category) => el("span", { className: `badge badge--${category.toLowerCase()}`, text: category });
+  const longDate = (iso) => {
+    const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
+    return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  };
+  // Only real web links become links; anything else is shown as plain text.
+  const safeLink = (url, text) => (typeof url === "string" && url.startsWith("https://")
+    ? el("a", { text, attrs: { href: url, target: "_blank", rel: "noopener noreferrer" } })
+    : el("span", { text }));
 
   // ---------------------------------------------------------------- alerts
   function showAlert(message, kind = "error", retry = null, details = null) {
@@ -48,7 +57,7 @@
   function showProblems(problems) {
     if (!problems || !problems.length) return;
     const list = el("ul", {}, problems.map((p) => el("li", { text: `${p.id}: ${p.errors.join(" ")}` })));
-    showAlert(`${problems.length} zone${problems.length === 1 ? " was" : "s were"} left out because the data was invalid:`, "warn", null, list);
+    showAlert(`${problems.length} countr${problems.length === 1 ? "y was" : "ies were"} left out because the data was invalid:`, "warn", null, list);
   }
 
   // ---------------------------------------------------------- start-up
@@ -67,7 +76,9 @@
     renderKpis();
     renderIndicators();
     renderMethod();
+    renderSources();
     buildTryForm();
+    loadMapLayers();   // outlines and earthquakes: extras, so they load in the background
     showProblems(state.summary.problems);
     RiskCharts.updateCategories(state.summary.summary.counts);
     await loadZones(true);
@@ -81,14 +92,14 @@
       if (thisRequest !== zoneRequest) return; // a newer request has started; ignore this reply
       state.zones = data.zones;
       state.zonesFailed = false;
-      $("count").textContent = `Showing ${data.count} of ${data.total} zones`;
+      $("count").textContent = `Showing ${data.count} of ${data.total} countries`;
     } catch (error) {
       if (thisRequest !== zoneRequest) return;
       // Never leave old numbers on screen when new ones failed to load.
       state.zones = [];
       state.zonesFailed = true;
       $("count").textContent = "";
-      showAlert(`Zones couldn't load: ${error.message}`, "error", () => loadZones(true));
+      showAlert(`Countries couldn't load: ${error.message}`, "error", () => loadZones(true));
     }
 
     // Keep the selection if it is still visible; otherwise pick the first zone shown.
@@ -127,8 +138,40 @@
       const button = el("button", { className: "linklike", text: s.highest_zone.name, attrs: { type: "button" } });
       button.addEventListener("click", () => showZone(s.highest_zone.id));
       $("kpi-highest").replaceChildren(button);
-      $("kpi-highest-sub").textContent = `${s.highest_zone.id} · score ${fmt(s.highest_zone.score)} (simulated)`;
+      $("kpi-highest-sub").textContent = `${s.highest_zone.id} · score ${fmt(s.highest_zone.score)}`;
     }
+    const data = state.summary.data;
+    if (data && data.retrieved) {
+      $("data-badge").textContent = data.simulated ? "Simulated data" : `Real data · ${longDate(data.retrieved)}`;
+    }
+  }
+
+  // The map's extra layers. If they fail, the scores still work, so this only shows a note.
+  async function loadMapLayers() {
+    try {
+      RiskMapView.setShapes(await RiskApi.getShapes());
+      RiskMapView.render(state.zones, state.selectedId, true);
+    } catch (error) {
+      showAlert(`The country outlines couldn't load, so only the capital markers are shown. (${error.message})`, "warn");
+    }
+    try {
+      const data = await RiskApi.getEarthquakes();
+      RiskMapView.setEarthquakes(data.earthquakes);
+    } catch (error) {
+      state.quakesFailed = true;
+      $("toggle-quakes").disabled = true;
+      showAlert(`The earthquake layer couldn't load. (${error.message})`, "warn");
+    }
+  }
+
+  function renderSources() {
+    const data = state.summary.data || {};
+    const items = (data.sources || []).map((source) =>
+      el("li", {},
+        el("p", { className: "sources__name" }, safeLink(source.url, source.name), el("span", { className: "muted", text: ` · ${source.publisher}` })),
+        el("p", { className: "sources__use", text: source.used_for })));
+    $("sources-list").replaceChildren(...items);
+    if (data.retrieved) $("sources-note").textContent = `Downloaded on ${longDate(data.retrieved)} with scripts/update_data.py`;
   }
 
   // Select a zone even if the current filters hide it, by clearing them first.
@@ -154,7 +197,7 @@
           range.append(bar);
           return range;
         })(),
-        el("p", { className: "ind-card__meta", text: `Range ${fmt(ind.min)}–${fmt(ind.max)} · highest in ${ind.highest_zone.id}` }),
+        el("p", { className: "ind-card__meta", text: `Range ${fmt(ind.min)}–${fmt(ind.max)} · highest: ${ind.highest_zone.name}` }),
       ));
     $("indicator-grid").replaceChildren(...cards);
   }
@@ -194,11 +237,11 @@
         shape,
         el("span", { className: "zlabel" }, el("span", { className: "zid", text: zone.id }), el("span", { className: "zname", text: zone.name.split("·").pop().trim() })),
         el("span", { className: "zscore", text: fmt(zone.score) }));
-      button.setAttribute("aria-label", `${zone.name}, simulated score ${fmt(zone.score)}, ${zone.category} risk`);
+      button.setAttribute("aria-label", `${zone.name}, peril score ${fmt(zone.score)}, ${zone.category}`);
       button.addEventListener("click", () => select(zone.id));
       return el("li", {}, button);
     });
-    $("zone-list").replaceChildren(...(items.length ? items : [el("li", { className: "empty", text: state.zonesFailed ? "Zones couldn't load." : "No zones match these filters." })]));
+    $("zone-list").replaceChildren(...(items.length ? items : [el("li", { className: "empty", text: state.zonesFailed ? "Countries couldn't load." : "No countries match these filters." })]));
   }
 
   function renderSelection() {
@@ -206,11 +249,12 @@
     RiskCharts.updateScores(state.zones, state.selectedId, state.model.thresholds);
     const averages = Object.fromEntries(state.summary.summary.indicators.map((i) => [i.key, i.average]));
     RiskCharts.updateSelected(zone, state.model, averages);
-    $("radar-title").textContent = zone ? `Indicator profile · ${zone.id}` : "Indicator profile";
-    $("contrib-title").textContent = zone ? `What makes up ${zone.id}'s score` : "What makes up the score";
+    $("radar-title").textContent = zone ? `Peril profile · ${zone.name}` : "Peril profile";
+    $("contrib-title").textContent = zone ? `What makes up ${zone.name}'s score` : "What makes up the score";
+    renderProfile(zone);
 
     if (!zone) {
-      $("detail").replaceChildren(el("p", { className: "empty", text: "No zone selected. Change the filters or select Reset filters." }));
+      $("detail").replaceChildren(el("p", { className: "empty", text: "No country selected. Change the filters or select Reset filters." }));
       return;
     }
 
@@ -233,7 +277,7 @@
     });
     const table = el("table", { className: "ind-table" },
       el("thead", {}, el("tr", {},
-        el("th", { text: "Indicator" }), el("th", { className: "num", text: "Value" }),
+        el("th", { text: "Peril" }), el("th", { className: "num", text: "Value" }),
         el("th", { className: "num", text: "Weight" }), el("th", { className: "num", text: "Points" }))),
       el("tbody", {}, rows));
 
@@ -246,10 +290,88 @@
         el("p", { className: "score" }, fmt(zone.score), el("small", { text: " / 100" })),
         badge(zone.category)),
       el("div", {}, gauge, el("div", { className: "gauge-labels" },
-        el("span", { text: "0" }), el("span", { text: "Simulated score" }), el("span", { text: "100" }))),
+        el("span", { text: "0" }), el("span", { text: "Peril score" }), el("span", { text: "100" }))),
       el("p", { className: "explain", text: zone.explanation }),
       table,
     );
+  }
+
+  // ------------------------------------------------------- country profile
+  const LEVEL_ORDER = ["High", "Medium", "Low", "Very low", "No Data"];
+  const levelClass = (level) => `level level--${level.toLowerCase().replace(/\s+/g, "")}`;
+
+  function renderProfile(zone) {
+    const box = $("profile");
+    if (!zone) { box.replaceChildren(); box.hidden = true; return; }
+    box.hidden = false;
+    const ctx = zone.context || {};
+    const cards = [informCard(zone, ctx.inform), hazardCard(ctx.thinkhazard || []), quakeCard(zone), eventsCard(ctx.events || [])];
+    box.replaceChildren(
+      el("div", { className: "panel__head" },
+        el("h2", { text: `Country profile · ${zone.name}` }),
+        el("p", { className: "panel__note", text: "The context behind the score. Only the five perils above go into the score." })),
+      el("div", { className: "profile-grid" }, cards));
+  }
+
+  function informCard(zone, inform) {
+    const card = el("article", { className: "pcard" }, el("h3", { text: "INFORM Risk 2026" }));
+    if (!inform) return card.appendChild(el("p", { className: "muted", text: "No INFORM figures for this country." })) && card;
+    const row = (label, value) => {
+      const bar = el("i");
+      bar.style.width = `${value * 10}%`;
+      return el("div", { className: "weight-row" }, el("span", { text: label }),
+        el("div", { className: "mini-bar", attrs: { "aria-hidden": "true" } }, bar), el("span", { className: "num", text: value.toFixed(1) }));
+    };
+    const check = zone.inform_check;
+    card.append(
+      el("p", { className: "pcard__big" }, inform.risk.toFixed(1), el("small", { text: " / 10 overall risk" })),
+      row("Hazard & exposure", inform.hazard),
+      row("Vulnerability", inform.vulnerability),
+      row("Lack of coping capacity", inform.coping),
+      check ? el("p", { className: check.matches ? "pcard__check" : "pcard__check pcard__check--bad",
+        text: `${check.matches ? "✓" : "⚠"} Recalculated: ∛(${inform.hazard} × ${inform.vulnerability} × ${inform.coping}) = ${check.calculated.toFixed(1)}${check.matches ? ", matching the published score." : `, but INFORM publishes ${check.published}.`}` }) : null);
+    return card;
+  }
+
+  function hazardCard(levels) {
+    const card = el("article", { className: "pcard" }, el("h3", { text: "ThinkHazard! levels" }));
+    if (!levels.length) return card.appendChild(el("p", { className: "muted", text: "No ThinkHazard levels for this country." })) && card;
+    const high = levels.filter((l) => l.level === "High").map((l) => l.hazard);
+    if (high.length) card.append(el("p", { className: "pcard__lead", text: `Rated high: ${high.join(", ")}.` }));
+    const sorted = [...levels].sort((a, b) => LEVEL_ORDER.indexOf(a.level) - LEVEL_ORDER.indexOf(b.level));
+    card.append(el("ul", { className: "levels" }, sorted.map((l) =>
+      el("li", {}, el("span", { text: l.hazard }), el("span", { className: levelClass(l.level), text: l.level === "No Data" ? "No data" : l.level })))));
+    return card;
+  }
+
+  function quakeCard(zone) {
+    const card = el("article", { className: "pcard" }, el("h3", { text: "Earthquakes nearby (USGS)" }));
+    const q = zone.earthquakes;
+    if (!q) return card.appendChild(el("p", { className: "muted", text: "The earthquake list isn't available." })) && card;
+    const place = zone.capital || zone.name;
+    card.append(el("p", { className: "pcard__big" }, String(q.within_radius),
+      el("small", { text: ` of magnitude 5+ within ${q.radius_km} km of ${place} in the last 10 years` })));
+    if (q.nearest) {
+      card.append(el("p", {}, "Nearest: ",
+        safeLink(q.nearest.url, `M${q.nearest.magnitude.toFixed(1)}, ${q.nearest.place}`),
+        `, ${q.nearest.distance_km} km from ${place}, on ${longDate(q.nearest.time)}.`));
+    }
+    card.append(el("p", { className: "muted", text: "Most epicentres near the Gulf are in southern Iran, across the water. Zoom out on the map to see them." }));
+    return card;
+  }
+
+  function eventsCard(events) {
+    const card = el("article", { className: "pcard" }, el("h3", { text: "Disaster alerts since 2015 (GDACS)" }));
+    if (!events.length) {
+      card.append(el("p", { className: "pcard__big" }, "0", el("small", { text: " orange or red alerts" })),
+        el("p", { className: "muted", text: "No flood, cyclone or earthquake alert at orange or red level listed this country. Smaller events don't reach this list." }));
+      return card;
+    }
+    card.append(el("p", { className: "pcard__big" }, String(events.length), el("small", { text: ` orange or red alert${events.length === 1 ? "" : "s"}` })),
+      el("ul", { className: "events" }, events.map((e) =>
+        el("li", {}, el("span", { className: `level level--${e.alert.toLowerCase() === "red" ? "high" : "medium"}`, text: e.alert || "Alert" }), " ",
+          safeLink(e.url, e.name), el("span", { className: "muted", text: ` · ${longDate(e.from)}` })))));
+    return card;
   }
 
   // ---------------------------------------------------------------- filters
@@ -326,6 +448,7 @@
 
   // ------------------------------------------------------------------- go
   RiskMapView.init({ container: $("map"), statusEl: $("map-status"), onSelect: select });
+  $("toggle-quakes").addEventListener("change", (event) => RiskMapView.showEarthquakes(event.target.checked));
   RiskCharts.init({ onSelectZone: select, onSelectCategory: setCategory });
   const resizeWatcher = new ResizeObserver(() => RiskMapView.resize());
   resizeWatcher.observe($("map"));

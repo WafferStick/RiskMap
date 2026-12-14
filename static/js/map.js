@@ -1,15 +1,23 @@
 /* map.js: the interactive map.
-   Uses Leaflet with OpenStreetMap tiles. If Leaflet itself cannot load, it
-   draws a simple schematic instead, so the page still works. */
+   Uses Leaflet with OpenStreetMap tiles. Three layers, bottom to top:
+     1. country outlines (Natural Earth), filled with the country's category colour
+     2. earthquakes (USGS), as circles sized by magnitude, which can be switched off
+     3. one marker per country on its capital, with a different shape per category
+   If Leaflet itself cannot load, it draws a simple schematic instead. */
 
 const RiskMapView = (() => {
   const COLOURS = { Low: "#34d399", Moderate: "#fbbf24", High: "#f87171" };
   const SVG_NS = "http://www.w3.org/2000/svg";
 
+  const QUAKE_COLOUR = "#c4b5fd";
+
   let map = null;          // the Leaflet map (null when using the fallback)
   let markerLayer = null;  // a group holding all the markers
+  let shapeLayer = null;   // the country outlines
+  let quakeLayer = null;   // the earthquakes
   let container, statusEl, onSelect;
   let lastZones = [];
+  let lastSelectedId = null;
 
   // One shape per category, so the map can be read without relying on colour alone.
   function shapeSvg(category, size) {
@@ -32,7 +40,7 @@ const RiskMapView = (() => {
       return;
     }
 
-    map = L.map(container, { zoomControl: true, scrollWheelZoom: false }).setView([25.4, 51.2], 8);
+    map = L.map(container, { zoomControl: true, scrollWheelZoom: false }).setView([24.5, 51.5], 5);
 
     let tilesLoaded = 0;
     let warned = false;
@@ -49,7 +57,69 @@ const RiskMapView = (() => {
       })
       .addTo(map);
 
+    quakeLayer = L.layerGroup().addTo(map);
     markerLayer = L.layerGroup().addTo(map);
+  }
+
+  // ---- country outlines ----
+  function setShapes(geojson) {
+    if (!map) return;
+    shapeLayer = L.geoJSON(geojson, {
+      style: (feature) => shapeStyle(feature.properties.iso3),
+      onEachFeature: (feature, layer) => {
+        layer.on("click", () => {
+          if (lastZones.some((z) => z.id === feature.properties.iso3)) onSelect(feature.properties.iso3);
+        });
+      },
+    }).addTo(map);
+    shapeLayer.bringToBack();
+    restyleShapes();
+  }
+
+  function shapeStyle(iso3) {
+    const zone = lastZones.find((z) => z.id === iso3);
+    if (!zone) {  // filtered out: drawn faintly so the map still shows the region
+      return { color: "#3a4a66", weight: 1, fillColor: "#3a4a66", fillOpacity: 0.12 };
+    }
+    const selected = zone.id === lastSelectedId;
+    return {
+      color: selected ? "#22d3ee" : COLOURS[zone.category],
+      weight: selected ? 3 : 1.5,
+      fillColor: COLOURS[zone.category],
+      fillOpacity: selected ? 0.45 : 0.28,
+    };
+  }
+
+  function restyleShapes() {
+    if (!shapeLayer) return;
+    shapeLayer.eachLayer((layer) => {
+      layer.setStyle(shapeStyle(layer.feature.properties.iso3));
+      const zone = lastZones.find((z) => z.id === layer.feature.properties.iso3);
+      const tip = document.createElement("span");
+      tip.textContent = zone ? `${zone.name} · ${zone.score} · ${zone.category}` : layer.feature.properties.name;
+      layer.bindTooltip(tip, { sticky: true });
+    });
+  }
+
+  // ---- earthquakes ----
+  function setEarthquakes(quakes) {
+    if (!map) return;
+    quakeLayer.clearLayers();
+    quakes.forEach((quake) => {
+      const circle = L.circleMarker([quake.lat, quake.lng], {
+        radius: Math.max(3, (quake.magnitude - 4) * 4),
+        color: QUAKE_COLOUR, weight: 1, fillColor: QUAKE_COLOUR, fillOpacity: 0.35,
+      });
+      const tip = document.createElement("span");
+      tip.textContent = `M${quake.magnitude.toFixed(1)} · ${quake.place} · ${quake.time.slice(0, 10)}`;
+      circle.bindTooltip(tip);
+      circle.addTo(quakeLayer);
+    });
+  }
+
+  function showEarthquakes(visible) {
+    if (!map) return;
+    if (visible) quakeLayer.addTo(map); else quakeLayer.remove();
   }
 
   function showStatus(message) {
@@ -60,6 +130,7 @@ const RiskMapView = (() => {
   // Draw the given zones. `fit` zooms the map so they are all visible.
   function render(zones, selectedId, fit) {
     lastZones = zones;
+    lastSelectedId = selectedId;
     if (!map) {
       renderFallback(zones, selectedId);
       return;
@@ -77,7 +148,7 @@ const RiskMapView = (() => {
           iconAnchor: [size / 2, size / 2],
         }),
         title: `${zone.name}: ${zone.score} (${zone.category})`,
-        alt: `${zone.name}, simulated score ${zone.score}, ${zone.category} risk`,
+        alt: `${zone.name}, peril score ${zone.score}, ${zone.category}`,
         zIndexOffset: selected ? 1000 : 0,
         keyboard: true,
       });
@@ -90,9 +161,20 @@ const RiskMapView = (() => {
       marker.addTo(markerLayer);
     });
 
+    restyleShapes();
+
     if (fit && zones.length) {
-      const bounds = L.latLngBounds(zones.map((z) => [z.location.lat, z.location.lng]));
-      map.fitBounds(bounds, { padding: [40, 40], maxZoom: 10 });
+      // Fit the outlines of the countries shown, or their capitals if the outlines haven't loaded.
+      let bounds = null;
+      if (shapeLayer) {
+        shapeLayer.eachLayer((layer) => {
+          if (zones.some((z) => z.id === layer.feature.properties.iso3)) {
+            bounds = bounds ? bounds.extend(layer.getBounds()) : L.latLngBounds(layer.getBounds().getSouthWest(), layer.getBounds().getNorthEast());
+          }
+        });
+      }
+      if (!bounds) bounds = L.latLngBounds(zones.map((z) => [z.location.lat, z.location.lng]));
+      map.fitBounds(bounds, { padding: [30, 30], maxZoom: 8 });
     }
   }
 
@@ -130,7 +212,7 @@ const RiskMapView = (() => {
       g.setAttribute("class", "pt");
       g.setAttribute("tabindex", "0");
       g.setAttribute("role", "button");
-      g.setAttribute("aria-label", `${zone.name}, score ${zone.score}, ${zone.category}`);
+      g.setAttribute("aria-label", `${zone.name}, peril score ${zone.score}, ${zone.category}`);
       const size = zone.id === selectedId ? 24 : 16;
       g.setAttribute("transform", `translate(${x(zone.location.lng) - size / 2} ${y(zone.location.lat) - size / 2})`);
       g.innerHTML = shapeSvg(zone.category, size); // fixed shapes only, no data inside
@@ -146,10 +228,10 @@ const RiskMapView = (() => {
 
     const note = document.createElement("p");
     note.className = "fallback-map__note";
-    note.textContent = "Schematic view: zones are placed by their illustrative coordinates.";
+    note.textContent = "Schematic view: each country is placed at its capital.";
     wrap.append(svg, note);
     container.appendChild(wrap);
   }
 
-  return { init, render, focus, resize, COLOURS };
+  return { init, render, focus, resize, setShapes, setEarthquakes, showEarthquakes, COLOURS, QUAKE_COLOUR };
 })();

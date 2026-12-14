@@ -1,66 +1,515 @@
 {
   "dataset": {
-    "name": "RiskMap demonstration zones",
-    "version": 1,
-    "simulated": true,
-    "notice": "All zones, names, coordinates and indicator values are fictional and for demonstration only. They do not describe real places, real weather or real risk."
+    "name": "RiskMap Gulf natural-hazard data",
+    "version": 2,
+    "simulated": false,
+    "retrieved": "2026-12-14",
+    "notice": "The hazard figures are real, from the sources listed. The way RiskMap combines them into one score is an illustrative choice, not an insurance pricing model.",
+    "sources": [
+      {
+        "id": "inform",
+        "name": "INFORM Risk 2026",
+        "publisher": "European Commission, Joint Research Centre",
+        "url": "https://drmkc.jrc.ec.europa.eu/inform-index",
+        "used_for": "The five peril values in the score, and the INFORM risk, hazard, vulnerability and coping figures."
+      },
+      {
+        "id": "thinkhazard",
+        "name": "ThinkHazard!",
+        "publisher": "GFDRR, World Bank",
+        "url": "https://thinkhazard.org",
+        "used_for": "Hazard levels for 11 hazards, including extreme heat and water scarcity."
+      },
+      {
+        "id": "usgs",
+        "name": "USGS Earthquake Catalog",
+        "publisher": "United States Geological Survey",
+        "url": "https://earthquake.usgs.gov/earthquakes/search/",
+        "used_for": "Earthquakes of magnitude 5 or more near the Gulf in the last 10 years."
+      },
+      {
+        "id": "gdacs",
+        "name": "GDACS",
+        "publisher": "United Nations and European Commission",
+        "url": "https://www.gdacs.org",
+        "used_for": "Orange and red disaster alerts (floods, cyclones, earthquakes) since 2015."
+      },
+      {
+        "id": "naturalearth",
+        "name": "Natural Earth",
+        "publisher": "Natural Earth (public domain)",
+        "url": "https://www.naturalearthdata.com",
+        "used_for": "Country outlines on the map."
+      }
+    ]
   },
   "zones": [
     {
-      "id": "Z-A",
-      "name": "Demo Zone A · North Shore",
-      "location": {"lat": 26.08, "lng": 51.24},
-      "description": "Fictional low-lying coastal strip.",
-      "indicators": {"rainfall_intensity": 40, "flood_exposure": 70, "wind_intensity": 55, "temperature_anomaly": 45, "coastal_exposure": 90}
+      "id": "QAT",
+      "name": "Qatar",
+      "location": {
+        "lat": 25.286,
+        "lng": 51.533
+      },
+      "capital": "Doha",
+      "description": "Map point: Doha, the capital.",
+      "indicators": {
+        "coastal_flood": 35.0,
+        "river_flood": 0.0,
+        "tropical_cyclone": 0.0,
+        "earthquake": 1.0,
+        "tsunami": 0.0
+      },
+      "context": {
+        "inform": {
+          "risk": 1.4,
+          "hazard": 2.3,
+          "vulnerability": 1.0,
+          "coping": 1.3,
+          "natural_hazard": 2.2,
+          "drought": 5.0
+        },
+        "thinkhazard": [
+          {
+            "hazard": "River flood",
+            "level": "Low"
+          },
+          {
+            "hazard": "Urban flood",
+            "level": "Low"
+          },
+          {
+            "hazard": "Coastal flood",
+            "level": "High"
+          },
+          {
+            "hazard": "Earthquake",
+            "level": "Very low"
+          },
+          {
+            "hazard": "Landslide",
+            "level": "Very low"
+          },
+          {
+            "hazard": "Tsunami",
+            "level": "Low"
+          },
+          {
+            "hazard": "Volcano",
+            "level": "No Data"
+          },
+          {
+            "hazard": "Cyclone",
+            "level": "Very low"
+          },
+          {
+            "hazard": "Water scarcity",
+            "level": "High"
+          },
+          {
+            "hazard": "Extreme heat",
+            "level": "High"
+          },
+          {
+            "hazard": "Wildfire",
+            "level": "Very low"
+          }
+        ],
+        "events": []
+      }
     },
     {
-      "id": "Z-B",
-      "name": "Demo Zone B · Harbour Flats",
-      "location": {"lat": 25.66, "lng": 51.50},
-      "description": "Fictional reclaimed land beside a harbour.",
-      "indicators": {"rainfall_intensity": 75, "flood_exposure": 88, "wind_intensity": 60, "temperature_anomaly": 50, "coastal_exposure": 95}
+      "id": "ARE",
+      "name": "United Arab Emirates",
+      "location": {
+        "lat": 24.453,
+        "lng": 54.377
+      },
+      "capital": "Abu Dhabi",
+      "description": "Map point: Abu Dhabi, the capital.",
+      "indicators": {
+        "coastal_flood": 84.0,
+        "river_flood": 6.0,
+        "tropical_cyclone": 4.0,
+        "earthquake": 1.0,
+        "tsunami": 60.0
+      },
+      "context": {
+        "inform": {
+          "risk": 2.3,
+          "hazard": 4.0,
+          "vulnerability": 1.0,
+          "coping": 3.0,
+          "natural_hazard": 4.4,
+          "drought": 5.0
+        },
+        "thinkhazard": [
+          {
+            "hazard": "River flood",
+            "level": "Medium"
+          },
+          {
+            "hazard": "Urban flood",
+            "level": "Low"
+          },
+          {
+            "hazard": "Coastal flood",
+            "level": "High"
+          },
+          {
+            "hazard": "Earthquake",
+            "level": "Medium"
+          },
+          {
+            "hazard": "Landslide",
+            "level": "High"
+          },
+          {
+            "hazard": "Tsunami",
+            "level": "Medium"
+          },
+          {
+            "hazard": "Volcano",
+            "level": "No Data"
+          },
+          {
+            "hazard": "Cyclone",
+            "level": "Low"
+          },
+          {
+            "hazard": "Water scarcity",
+            "level": "High"
+          },
+          {
+            "hazard": "Extreme heat",
+            "level": "High"
+          },
+          {
+            "hazard": "Wildfire",
+            "level": "Very low"
+          }
+        ],
+        "events": []
+      }
     },
     {
-      "id": "Z-C",
-      "name": "Demo Zone C · Inland Plateau",
-      "location": {"lat": 25.36, "lng": 51.14},
-      "description": "Fictional raised inland area.",
-      "indicators": {"rainfall_intensity": 20, "flood_exposure": 10, "wind_intensity": 45, "temperature_anomaly": 70, "coastal_exposure": 5}
+      "id": "SAU",
+      "name": "Saudi Arabia",
+      "location": {
+        "lat": 24.713,
+        "lng": 46.675
+      },
+      "capital": "Riyadh",
+      "description": "Map point: Riyadh, the capital.",
+      "indicators": {
+        "coastal_flood": 47.0,
+        "river_flood": 48.0,
+        "tropical_cyclone": 0.0,
+        "earthquake": 18.0,
+        "tsunami": 0.0
+      },
+      "context": {
+        "inform": {
+          "risk": 2.7,
+          "hazard": 4.5,
+          "vulnerability": 1.9,
+          "coping": 2.4,
+          "natural_hazard": 3.5,
+          "drought": 5.0
+        },
+        "thinkhazard": [
+          {
+            "hazard": "River flood",
+            "level": "Medium"
+          },
+          {
+            "hazard": "Urban flood",
+            "level": "Low"
+          },
+          {
+            "hazard": "Coastal flood",
+            "level": "High"
+          },
+          {
+            "hazard": "Earthquake",
+            "level": "Medium"
+          },
+          {
+            "hazard": "Landslide",
+            "level": "Medium"
+          },
+          {
+            "hazard": "Tsunami",
+            "level": "Low"
+          },
+          {
+            "hazard": "Volcano",
+            "level": "High"
+          },
+          {
+            "hazard": "Cyclone",
+            "level": "Low"
+          },
+          {
+            "hazard": "Water scarcity",
+            "level": "High"
+          },
+          {
+            "hazard": "Extreme heat",
+            "level": "High"
+          },
+          {
+            "hazard": "Wildfire",
+            "level": "High"
+          }
+        ],
+        "events": []
+      }
     },
     {
-      "id": "Z-D",
-      "name": "Demo Zone D · Eastern Lagoon",
-      "location": {"lat": 25.05, "lng": 51.57},
-      "description": "Fictional lagoon edge with tidal channels.",
-      "indicators": {"rainfall_intensity": 65, "flood_exposure": 80, "wind_intensity": 50, "temperature_anomaly": 40, "coastal_exposure": 85}
+      "id": "OMN",
+      "name": "Oman",
+      "location": {
+        "lat": 23.588,
+        "lng": 58.383
+      },
+      "capital": "Muscat",
+      "description": "Map point: Muscat, the capital.",
+      "indicators": {
+        "coastal_flood": 56.0,
+        "river_flood": 19.0,
+        "tropical_cyclone": 38.0,
+        "earthquake": 1.0,
+        "tsunami": 90.0
+      },
+      "context": {
+        "inform": {
+          "risk": 2.3,
+          "hazard": 3.2,
+          "vulnerability": 1.1,
+          "coping": 3.5,
+          "natural_hazard": 4.8,
+          "drought": 3.4
+        },
+        "thinkhazard": [
+          {
+            "hazard": "River flood",
+            "level": "Low"
+          },
+          {
+            "hazard": "Urban flood",
+            "level": "Medium"
+          },
+          {
+            "hazard": "Coastal flood",
+            "level": "High"
+          },
+          {
+            "hazard": "Earthquake",
+            "level": "Medium"
+          },
+          {
+            "hazard": "Landslide",
+            "level": "High"
+          },
+          {
+            "hazard": "Tsunami",
+            "level": "Medium"
+          },
+          {
+            "hazard": "Volcano",
+            "level": "No Data"
+          },
+          {
+            "hazard": "Cyclone",
+            "level": "High"
+          },
+          {
+            "hazard": "Water scarcity",
+            "level": "High"
+          },
+          {
+            "hazard": "Extreme heat",
+            "level": "High"
+          },
+          {
+            "hazard": "Wildfire",
+            "level": "Very low"
+          }
+        ],
+        "events": [
+          {
+            "type": "Tropical cyclone",
+            "alert": "Orange",
+            "name": "Tropical Cyclone GULAB-21/SHAHEEN-21",
+            "from": "2021-09-24",
+            "to": "2021-10-03",
+            "countries": [
+              "OMN"
+            ],
+            "url": "https://www.gdacs.org/report.aspx?eventid=1000834&episodeid=24&eventtype=TC"
+          },
+          {
+            "type": "Tropical cyclone",
+            "alert": "Orange",
+            "name": "Tropical Cyclone MEKUNU-18",
+            "from": "2018-05-22",
+            "to": "2018-05-26",
+            "countries": [
+              "OMN"
+            ],
+            "url": "https://www.gdacs.org/report.aspx?eventid=1000453&episodeid=17&eventtype=TC"
+          }
+        ]
+      }
     },
     {
-      "id": "Z-E",
-      "name": "Demo Zone E · Central Basin",
-      "location": {"lat": 25.60, "lng": 51.18},
-      "description": "Fictional shallow basin where water can collect.",
-      "indicators": {"rainfall_intensity": 55, "flood_exposure": 60, "wind_intensity": 35, "temperature_anomaly": 60, "coastal_exposure": 15}
+      "id": "KWT",
+      "name": "Kuwait",
+      "location": {
+        "lat": 29.376,
+        "lng": 47.977
+      },
+      "capital": "Kuwait City",
+      "description": "Map point: Kuwait City, the capital.",
+      "indicators": {
+        "coastal_flood": 52.0,
+        "river_flood": 37.0,
+        "tropical_cyclone": 0.0,
+        "earthquake": 1.0,
+        "tsunami": 0.0
+      },
+      "context": {
+        "inform": {
+          "risk": 2.8,
+          "hazard": 2.0,
+          "vulnerability": 2.8,
+          "coping": 4.0,
+          "natural_hazard": 2.7,
+          "drought": 2.9
+        },
+        "thinkhazard": [
+          {
+            "hazard": "River flood",
+            "level": "High"
+          },
+          {
+            "hazard": "Urban flood",
+            "level": "Medium"
+          },
+          {
+            "hazard": "Coastal flood",
+            "level": "High"
+          },
+          {
+            "hazard": "Earthquake",
+            "level": "Medium"
+          },
+          {
+            "hazard": "Landslide",
+            "level": "Very low"
+          },
+          {
+            "hazard": "Tsunami",
+            "level": "Very low"
+          },
+          {
+            "hazard": "Volcano",
+            "level": "No Data"
+          },
+          {
+            "hazard": "Cyclone",
+            "level": "Very low"
+          },
+          {
+            "hazard": "Water scarcity",
+            "level": "High"
+          },
+          {
+            "hazard": "Extreme heat",
+            "level": "High"
+          },
+          {
+            "hazard": "Wildfire",
+            "level": "Very low"
+          }
+        ],
+        "events": []
+      }
     },
     {
-      "id": "Z-F",
-      "name": "Demo Zone F · Western Dunes",
-      "location": {"lat": 25.22, "lng": 50.86},
-      "description": "Fictional open, wind-exposed dune field.",
-      "indicators": {"rainfall_intensity": 15, "flood_exposure": 8, "wind_intensity": 70, "temperature_anomaly": 80, "coastal_exposure": 30}
-    },
-    {
-      "id": "Z-G",
-      "name": "Demo Zone G · Southern Salt Flats",
-      "location": {"lat": 24.76, "lng": 51.24},
-      "description": "Fictional flat, low-drainage salt plain.",
-      "indicators": {"rainfall_intensity": 30, "flood_exposure": 45, "wind_intensity": 40, "temperature_anomaly": 65, "coastal_exposure": 35}
-    },
-    {
-      "id": "Z-H",
-      "name": "Demo Zone H · Ridge Farms",
-      "location": {"lat": 25.86, "lng": 51.04},
-      "description": "Fictional farmland on gently raised ground.",
-      "indicators": {"rainfall_intensity": 25, "flood_exposure": 20, "wind_intensity": 30, "temperature_anomaly": 55, "coastal_exposure": 10}
+      "id": "BHR",
+      "name": "Bahrain",
+      "location": {
+        "lat": 26.228,
+        "lng": 50.586
+      },
+      "capital": "Manama",
+      "description": "Map point: Manama, the capital.",
+      "indicators": {
+        "coastal_flood": 53.0,
+        "river_flood": 0.0,
+        "tropical_cyclone": 0.0,
+        "earthquake": 1.0,
+        "tsunami": 0.0
+      },
+      "context": {
+        "inform": {
+          "risk": 1.7,
+          "hazard": 2.1,
+          "vulnerability": 0.7,
+          "coping": 3.4,
+          "natural_hazard": 1.5,
+          "drought": 0.0
+        },
+        "thinkhazard": [
+          {
+            "hazard": "River flood",
+            "level": "Very low"
+          },
+          {
+            "hazard": "Urban flood",
+            "level": "Very low"
+          },
+          {
+            "hazard": "Coastal flood",
+            "level": "Medium"
+          },
+          {
+            "hazard": "Earthquake",
+            "level": "Very low"
+          },
+          {
+            "hazard": "Landslide",
+            "level": "Very low"
+          },
+          {
+            "hazard": "Tsunami",
+            "level": "Very low"
+          },
+          {
+            "hazard": "Volcano",
+            "level": "No Data"
+          },
+          {
+            "hazard": "Cyclone",
+            "level": "No Data"
+          },
+          {
+            "hazard": "Water scarcity",
+            "level": "No Data"
+          },
+          {
+            "hazard": "Extreme heat",
+            "level": "High"
+          },
+          {
+            "hazard": "Wildfire",
+            "level": "Very low"
+          }
+        ],
+        "events": []
+      }
     }
   ]
 }

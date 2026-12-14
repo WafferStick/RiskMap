@@ -9,7 +9,7 @@ const RiskCharts = (() => {
   const charts = {};
   let available = typeof Chart !== "undefined";
 
-  // Shorter labels: "Demo Zone B · Harbour Flats" -> "Harbour Flats"
+  // Shorter labels: "Demo Zone B · Harbour Flats" -> "Harbour Flats" (country names have no "·", so they stay whole)
   const shortName = (name) => name.split("·").pop().trim();
 
   // Draws dashed vertical lines at the category thresholds on the score chart.
@@ -39,7 +39,7 @@ const RiskCharts = (() => {
         box.textContent = "";
         const p = document.createElement("p");
         p.className = "chart-fallback";
-        p.textContent = "The chart library couldn't load. The same figures are shown in the zone list and details.";
+        p.textContent = "The chart library couldn't load. The same figures are shown in the country list and details.";
         box.appendChild(p);
       });
       return;
@@ -57,11 +57,11 @@ const RiskCharts = (() => {
     // 1. Bar chart: risk score per zone
     charts.scores = new Chart(document.getElementById("chart-scores"), {
       type: "bar",
-      data: { labels: [], datasets: [{ label: "Simulated risk score", data: [], backgroundColor: [], borderColor: [], borderWidth: [], borderRadius: 6 }] },
+      data: { labels: [], datasets: [{ label: "Peril score", data: [], backgroundColor: [], borderColor: [], borderWidth: [], borderRadius: 6 }] },
       options: {
         indexAxis: "y",
         scales: {
-          x: { min: 0, max: 100, title: { display: true, text: "Simulated risk score (0–100)" } },
+          x: { min: 0, max: 100, title: { display: true, text: "Peril score (0–100)" } },
           y: { grid: { display: false }, ticks: { color: "#e7edf7" } },
         },
         plugins: {
@@ -82,13 +82,13 @@ const RiskCharts = (() => {
       type: "doughnut",
       data: {
         labels: ["Low", "Moderate", "High"],
-        datasets: [{ label: "Zones", data: [0, 0, 0], backgroundColor: [COLOURS.Low, COLOURS.Moderate, COLOURS.High], borderColor: "#101a2c", borderWidth: 3 }],
+        datasets: [{ label: "Countries", data: [0, 0, 0], backgroundColor: [COLOURS.Low, COLOURS.Moderate, COLOURS.High], borderColor: "#101a2c", borderWidth: 3 }],
       },
       options: {
         cutout: "62%",
         plugins: {
           legend: { position: "bottom", labels: { color: "#e7edf7", usePointStyle: true, padding: 16 } },
-          tooltip: { callbacks: { label: (item) => ` ${item.raw} zone${item.raw === 1 ? "" : "s"} (simulated)` } },
+          tooltip: { callbacks: { label: (item) => ` ${item.raw} countr${item.raw === 1 ? "y" : "ies"}` } },
         },
         onClick: (event, elements, chart) => {
           if (elements.length) onSelectCategory(chart.data.labels[elements[0].index].toLowerCase());
@@ -100,8 +100,8 @@ const RiskCharts = (() => {
     charts.radar = new Chart(document.getElementById("chart-radar"), {
       type: "radar",
       data: { labels: [], datasets: [
-        { label: "Selected zone", data: [], borderColor: CYAN, backgroundColor: "rgba(34, 211, 238, 0.18)", pointBackgroundColor: CYAN, borderWidth: 2 },
-        { label: "Average of all zones", data: [], borderColor: BLUE, backgroundColor: "rgba(59, 130, 246, 0.05)", borderDash: [5, 4], pointRadius: 2, borderWidth: 1.5 },
+        { label: "Selected country", data: [], borderColor: CYAN, backgroundColor: "rgba(34, 211, 238, 0.18)", pointBackgroundColor: CYAN, borderWidth: 2 },
+        { label: "Gulf average", data: [], borderColor: BLUE, backgroundColor: "rgba(59, 130, 246, 0.05)", borderDash: [5, 4], pointRadius: 2, borderWidth: 1.5 },
       ] },
       options: {
         layout: { padding: 4 },
@@ -163,7 +163,7 @@ const RiskCharts = (() => {
     const labels = model.indicators.map((i) => i.label);
 
     charts.radar.data.labels = labels.map((label) => label.split(" ")); // one word per line, so labels fit on phones
-    charts.radar.data.datasets[0].label = zone ? zone.id : "Selected zone";
+    charts.radar.data.datasets[0].label = zone ? zone.name : "Selected country";
     charts.radar.data.datasets[0].data = zone ? keys.map((k) => zone.indicators[k]) : [];
     charts.radar.data.datasets[1].data = keys.map((k) => averages[k]);
     charts.radar.update();

@@ -18,6 +18,7 @@ def data_dir(tmp_path):
     """A temporary copy of the real data files that a test may change freely."""
     shutil.copy(PROJECT / "data" / "zones.json", tmp_path / "zones.json")
     shutil.copy(PROJECT / "data" / "model_config.json", tmp_path / "model_config.json")
+    shutil.copy(PROJECT / "data" / "earthquakes.json", tmp_path / "earthquakes.json")
     return tmp_path
 
 
@@ -27,6 +28,7 @@ def app(data_dir):
         "TESTING": True,
         "ZONES_PATH": str(data_dir / "zones.json"),
         "MODEL_PATH": str(data_dir / "model_config.json"),
+        "EARTHQUAKES_PATH": str(data_dir / "earthquakes.json"),
     })
 
 
@@ -37,14 +39,13 @@ def client(app):
 
 @pytest.fixture
 def write_zones(data_dir):
-    """Replace the zone dataset with the given Python data."""
+    """Replace the country dataset with the given Python data."""
     def write(data):
         (data_dir / "zones.json").write_text(json.dumps(data), encoding="utf-8")
     return write
 
 
-def make_zone(zone_id="Z-T", name="Test zone", **indicators):
-    values = {"rainfall_intensity": 50, "flood_exposure": 50, "wind_intensity": 50,
-              "temperature_anomaly": 50, "coastal_exposure": 50}
+def make_zone(zone_id="TST", name="Test country", **indicators):
+    values = {"coastal_flood": 50, "river_flood": 50, "tropical_cyclone": 50, "earthquake": 50, "tsunami": 50}
     values.update(indicators)
     return {"id": zone_id, "name": name, "location": {"lat": 25.0, "lng": 51.0}, "indicators": values}

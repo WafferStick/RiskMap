@@ -3,25 +3,41 @@ Working with many zones at once: scoring them all, dashboard statistics,
 and filtering, searching and sorting.
 """
 
+from geo import earthquakes_near
+from inform import check_published_score
 from risk_calculator import INDICATOR_KEYS, INDICATOR_LABELS, assess
+
+# How far around each capital to count earthquakes.
+EARTHQUAKE_RADIUS_KM = 300
 
 CATEGORIES = ["Low", "Moderate", "High"]
 SORT_OPTIONS = {"score_desc", "score_asc", "name"}
 
 
-def assess_zones(zones, weights, thresholds):
-    """Run the risk engine on every zone and return one result per zone."""
+def assess_zones(zones, weights, thresholds, earthquakes=None):
+    """Run the risk engine on every zone and return one result per zone.
+
+    Each result also carries the zone's context (INFORM figures, hazard
+    levels, past alerts), a check of the published INFORM score, and facts
+    about nearby earthquakes when a list of earthquakes is given.
+    """
     results = []
     for zone in zones:
         result = assess(zone["indicators"], zone["name"], weights, thresholds)
         top_factor = max(result["contributions"], key=result["contributions"].get)
+        context = zone.get("context") or {"inform": None, "thinkhazard": [], "events": []}
         results.append({
             "id": zone["id"],
             "name": zone["name"],
             "location": zone["location"],
+            "capital": zone.get("capital", ""),
             "description": zone["description"],
             **result,
             "top_factor": top_factor,
+            "context": context,
+            "inform_check": check_published_score(context["inform"]) if context["inform"] else None,
+            "earthquakes": (earthquakes_near(zone["location"], earthquakes, EARTHQUAKE_RADIUS_KM)
+                            if earthquakes is not None else None),
         })
     return results
 
